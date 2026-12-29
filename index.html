@@ -2,121 +2,484 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tidyvert: convert files, clear up space</title>
 <meta name="description" content="Convert videos, photos and PDFs, and clear out the clutter on your iPhone or iPad. No ads, no watermarks.">
+<meta name="theme-color" content="#1f2766">
 <meta property="og:title" content="Tidyvert">
 <meta property="og:description" content="Messy files in. Tidy files out.">
 <meta property="og:image" content="https://tidyvert.github.io/icon.png">
 <link rel="icon" href="icon.png">
 <style>
-:root{--paper:#fff3f8;--desk:#ffdcea;--ink:#2a1747;--dim:#6b5a86;--file:#fff;--edge:#2a174714;--violet:#6a4cf0;--pink:#ff5c9e;--sun:#ffd34d;--mint:#0d6446;--mint-bg:#d3f6e6;--night:#2a1747}
-@media(prefers-color-scheme:dark){:root{--paper:#190f2b;--desk:#2b1a48;--ink:#fbeff7;--dim:#c0b0d8;--file:#4d3580;--edge:#ffffff30;--mint:#7be8bf;--mint-bg:#1c4a42;--night:#0f0820}}
+/* One sunset, one night and one sunrise: the page is a day by the lake from the app's own pictures. */
+:root{--ink:#0d1433;--soft:#ffffffd9;--glass:#ffffff1f;--edge:#ffffff38;--deep:#0b0d2c8c;--spring:cubic-bezier(.3,1.5,.5,1);--out:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.55 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,"Segoe UI",sans-serif;overflow-x:hidden}
-.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;color:#fff;font:18px/1.5 -apple-system,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;
+ background:linear-gradient(#212a6b 0,#6d437f 6%,#8d3560 14%,#54204f 40%,#0f3550 52%,#0c2440 64%,#04061a 72%,#0a0d30 82%,#33386f 90%,#8a4a72 100%)}
+#sky{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:-1;display:block;opacity:0;transition:opacity .9s}
+.gl #sky{opacity:1}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--pink);outline-offset:3px;border-radius:8px}
-nav{display:flex;align-items:center;gap:12px;padding:18px 0;font-weight:700}
-nav img{width:40px;height:40px;border-radius:10px}
-nav span{flex:1;font-size:21px}
-nav a{text-decoration:none;padding:10px 4px;font-size:16px}
-nav a:hover{text-decoration:underline}
-h1{font-size:clamp(42px,8.4vw,92px);line-height:.98;letter-spacing:-.035em;font-weight:900;margin:26px 0 16px;text-wrap:balance}
-h1 em{font-style:normal;color:var(--violet)}
-@media(prefers-color-scheme:dark){h1 em{color:var(--pink)}}
-.lead{font-size:clamp(18px,2.2vw,22px);color:var(--dim);max-width:33em;margin:0 0 26px}
-/* The desk: a real grid that JavaScript messes up, so it is tidy even without it. */
-.desk{background:var(--desk);border-radius:34px;padding:24px 24px 20px;position:relative}
-.files{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
-.file{appearance:none;border:0;font:inherit;text-align:left;color:var(--ink);background:var(--file);border-radius:16px 34px 16px 16px;padding:16px;min-height:142px;display:flex;flex-direction:column;cursor:pointer;position:relative;box-shadow:inset 0 0 0 1px var(--edge),0 8px 18px rgb(20 8 40/.24);transition:transform .65s cubic-bezier(.3,1.35,.5,1),background .3s;touch-action:manipulation}
-.file:hover{z-index:5}
-.file:active{scale:.96}
-.file b{font-size:27px;font-weight:900;letter-spacing:-.02em;line-height:1.05}
-.file small{color:var(--dim);font-size:14px;line-height:1.3;margin-top:5px;overflow-wrap:anywhere}
-.file i{font-style:normal;font-weight:800;font-size:15px;margin-top:auto;padding-top:8px}
-.file::before{content:"";width:34px;height:7px;border-radius:4px;background:var(--c);margin-bottom:12px}
-.file.done{background:var(--mint-bg)}
-.file.done i{color:var(--mint)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:22px;position:relative;z-index:10}
-.go{appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:20px;line-height:1;color:#fff;background:var(--violet);border-radius:99px;padding:19px 30px;transition:transform .15s}
-.go:hover{transform:translateY(-2px)}.go:active{transform:scale(.97)}
-.score{font-weight:800;min-width:12em;font-size:20px;font-variant-numeric:tabular-nums}
-.note{flex-basis:100%;font-size:14px;color:var(--dim);margin:0}
-.soon{display:inline-block;background:var(--sun);color:#2a1747;font-weight:800;font-size:16px;border-radius:99px;padding:9px 18px;margin:0 0 30px;rotate:-1.5deg}
-h2{font-size:clamp(32px,5vw,54px);line-height:1.04;letter-spacing:-.03em;font-weight:900;margin:0 0 14px;text-wrap:balance}
-section{padding:clamp(64px,10vw,116px) 0 0}
-.shots{display:flex;gap:26px;overflow-x:auto;scroll-snap-type:x proximity;padding:28px max(20px,calc((100vw - 1020px)/2)) 34px;scrollbar-width:thin}
-.shots figure{flex:0 0 min(262px,70vw);margin:0;scroll-snap-align:center}
-.shots img{width:100%;height:auto;display:block;border-radius:34px;box-shadow:0 14px 34px rgb(42 23 71/.26)}
-figcaption{padding:18px 6px 0;color:var(--dim);font-size:16px}
-figcaption strong{display:block;color:var(--ink);font-size:21px;line-height:1.2;margin-bottom:4px}
-.night{background:var(--night);color:#fbeff7;margin-top:clamp(64px,10vw,116px);padding:clamp(56px,9vw,100px) 0;border-radius:44px 44px 0 0}
-.two{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:start}
-.night p{color:#cdbfe2;margin:0 0 14px;max-width:34em}
-.price{background:#fff;color:#2a1747;border-radius:28px;padding:28px;rotate:1.5deg}
-.price p{color:#5d4b7a;margin:4px 0 18px}.price h3{font-size:27px;margin:0;font-weight:900;letter-spacing:-.02em}
-.price h3+p:last-child{margin-bottom:0}
-footer{background:var(--night);color:#cdbfe2;padding:0 0 40px;font-size:16px}
-footer .in{display:flex;flex-wrap:wrap;gap:6px 24px;border-top:1px solid #ffffff26;padding-top:22px}
-footer a{padding:8px 0}
-.dot{position:fixed;width:12px;height:12px;border-radius:4px;pointer-events:none;z-index:50}
-@media(max-width:860px){.files{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}}
-@media(max-width:560px){.files{grid-template-columns:repeat(2,1fr);gap:12px}.desk{margin:0 -8px;padding:16px;border-radius:26px}.file{min-height:128px;padding:13px}.file b{font-size:23px}.file:nth-child(n+9){display:none}.score{flex-basis:100%}.go{width:100%}nav a.opt{display:none}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.file,.go{transition:none}}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:900;letter-spacing:-.04em;line-height:.96;text-wrap:balance}
+h1{font-size:clamp(46px,8vw,116px)}
+h2{font-size:clamp(44px,7vw,96px)}
+p{text-wrap:pretty}
+button{font:inherit;color:inherit;appearance:none;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{width:min(1120px,100% - 40px);margin:0 auto}
+.big{font-size:clamp(18px,1.7vw,22px);color:var(--soft)}
+.pill{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:var(--ink);font-weight:700;font-size:18px;line-height:1;height:56px;padding:0 28px;border-radius:99px;box-shadow:0 8px 24px #0000003d;transition:transform .45s var(--spring),box-shadow .3s;white-space:nowrap}
+.pill:active{transform:scale(.93);transition-duration:.12s}
+.glass{background:var(--deep);border:1px solid var(--edge);border-radius:30px}
+
+/* nav */
+nav{display:flex;align-items:center;gap:8px;padding:16px 0;font-weight:700;position:relative;z-index:6}
+nav img{width:42px;height:42px;border-radius:11px;transition:transform .6s var(--spring)}
+nav .home{display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
+nav .l{text-decoration:none;font-size:16px;padding:11px 16px;border-radius:99px;transition:background .25s}
+
+/* hero */
+.hero{min-height:max(100vh,660px);min-height:max(100svh,660px);display:flex;flex-direction:column;position:relative;overflow:clip}
+.say{text-align:center;padding-top:clamp(6px,2.4vh,30px);position:relative;z-index:1;text-shadow:0 2px 30px #1a164a66}
+.say h1 span{display:block}
+.say p{max-width:33em;margin:16px auto 0;color:#fff}
+.stage{flex:1;position:relative;min-height:290px;margin-top:22px;z-index:3}
+.pool{position:absolute;inset:0;clip-path:inset(-100vh -100vw 0 -100vw);perspective:1100px;display:flex;justify-content:center;pointer-events:none}
+.phone{--w:clamp(196px,34vh,310px);width:var(--w);aspect-ratio:600/1304;flex:none;align-self:flex-start;position:relative;border-radius:calc(var(--w)*.155);background:#05060f;padding:calc(var(--w)*.028);box-shadow:0 0 0 1.5px #ffffff70,0 0 0 4px #23263f,0 30px 70px #0a083080;transform-style:preserve-3d}
+.phone .scr{position:relative;width:100%;height:100%;border-radius:calc(var(--w)*.13);overflow:hidden;background:#3b3c55}
+.phone img{width:100%;height:100%;object-fit:cover;display:block}
+.mirror{position:absolute;left:50%;top:100%;width:clamp(196px,34vh,310px);height:150px;margin-left:calc(clamp(196px,34vh,310px)/-2);overflow:hidden;opacity:.26;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);pointer-events:none}
+.mirror i{position:absolute;inset:0;background:url(shot-1home.jpg) center 45%/100% auto;transform:scaleY(-1)}
+.portal{position:absolute;left:50%;top:36%;width:44%;aspect-ratio:1;margin:-22% 0 0 -22%;border-radius:50%;background:#0d1433d9;display:grid;place-items:center;opacity:0;transform:scale(.3);transition:transform .5s var(--spring),opacity .25s}
+.portal svg{width:78%;animation:spin 1.1s linear infinite;animation-play-state:paused}
+.open .portal{opacity:1;transform:none}.open .portal svg{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 36%,#fff,#ffffff00 65%);opacity:0}
+
+/* the mess */
+.f{position:absolute;left:var(--x);top:var(--y);width:var(--fw,132px);margin:-60px 0 0 calc(var(--fw,132px)/-2);transform:rotate(var(--r));touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;text-align:left}
+.f:active{cursor:grabbing}
+.f>span{display:block;position:relative;transition:transform .45s var(--spring);border-radius:20px;box-shadow:0 14px 34px #0a083073}
+.f.held>span{transform:scale(1.12)}
+.f.gone{visibility:hidden}
+.pic{aspect-ratio:var(--ar,1.3);background:url(shot-lake.jpg) center/cover;border:3px solid #fff}
+.pic.eve{--ar:.86;background-image:url(shot-sunset.jpg)}
+.pic.shot{--ar:.8;background:url(shot-3photo.jpg) top/cover}
+.pic.play::after{content:"";position:absolute;left:50%;top:40%;translate:-50% -50%;width:36px;height:36px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M14 11.5v13l11-6.5z' fill='%230d1433' stroke='%230d1433' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.pic.tone{background:linear-gradient(140deg,#ff8a5c,#7a2f8f)}
+.pic.pile::before,.pic.pile i{content:"";position:absolute;inset:-3px;border-radius:20px;border:3px solid #fff;background:url(shot-sunset.jpg) center/cover;z-index:-1;transform:rotate(9deg) translate(9px,-3px)}
+.pic.pile i{transform:rotate(-8deg) translate(-9px,2px)}
+.tag{position:absolute;left:6px;right:6px;bottom:6px;display:flex;justify-content:space-between;align-items:baseline;gap:4px;background:#0d1433d9;border-radius:12px;padding:5px 9px;font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap}
+.tag b{font-size:16px;font-weight:900;letter-spacing:-.02em}
+.doc{aspect-ratio:.8;background:linear-gradient(var(--c,#e0553f) 24%,#fff 24%);overflow:hidden}
+.doc::before{content:"";position:absolute;left:12px;right:12px;top:34%;height:34%;background:repeating-linear-gradient(#d5d6df 0 5px,transparent 5px 12px)}
+.doc em{position:absolute;left:12px;top:5%;font-size:13px;font-weight:700;font-style:normal}
+.doc.three{overflow:visible}.doc.three i{position:absolute;inset:0;border-radius:20px;background:linear-gradient(#3aa35f 24%,#fff 24%);z-index:-1;transform:rotate(10deg) translate(12px,-2px)}
+.doc.three i+i{background:linear-gradient(#b0763c 24%,#fff 24%);transform:rotate(-9deg) translate(-11px,0)}
+
+/* dock */
+.water{position:relative;z-index:4;padding:26px 0 max(22px,env(safe-area-inset-bottom))}
+.dock{background:#0b0d2cbf;display:grid;grid-template-columns:minmax(200px,1fr) auto auto;gap:14px 26px;align-items:center;padding:16px 18px 16px 26px;width:min(1000px,100% - 32px);margin:0 auto}
+.dock .n{font-size:34px;font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.dock .n small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--soft);margin-left:7px}
+.track{height:10px;border-radius:9px;background:#ffffff38;overflow:hidden;margin-top:11px}
+.track i{display:block;height:100%;border-radius:9px;background:#fff;transform-origin:left;transition:transform .9s var(--out)}
+.slots{display:flex;gap:7px}
+.slots span{width:46px;height:46px;border-radius:13px;background:#ffffff1c;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.02em;color:var(--ink)}
+.slots b{background:#fff;border-radius:13px;width:46px;height:46px;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 14px #0004}
+.dock .go{min-width:178px}
+.tip{text-align:center;font-size:15px;font-weight:600;margin-top:12px;text-shadow:0 1px 10px #0a0830b0}
+html:not(.js) .water{min-height:110px}
+html:not(.js) .dock,html:not(.js) .tip{display:none}
+
+/* convert */
+.tour{padding-top:clamp(90px,16vh,170px)}
+.step{padding:clamp(56px,9vh,90px) 0;display:grid;gap:44px;align-items:center}
+.step h2{margin-bottom:26px}
+.roll{display:block;position:relative;width:max-content;max-width:100%;background:#fff;color:var(--ink);border-radius:.36em;padding:.1em .26em .15em;margin-top:.12em;overflow:hidden;white-space:nowrap;letter-spacing:-.04em}
+.roll span{display:inline-block;white-space:pre}
+.step .big{max-width:27em}
+.fmt{margin-top:16px;font-weight:700;font-size:17px}
+.step .phone{--w:min(280px,70vw);margin:0 auto}
+.live{display:none}
+.lift{position:absolute;left:4%;bottom:31%;background:#fff;color:var(--ink);border-radius:22px;padding:13px 20px;font-weight:900;font-size:25px;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;transform:translate(-50%,0) translateZ(70px);box-shadow:0 22px 44px #0a083080}
+.lift small{display:block;font-size:14px;font-weight:600;letter-spacing:0;color:#4a5072;margin-bottom:3px}
+@media(min-width:900px){
+ .step{grid-template-columns:1fr 340px}
+ .step .phone{--w:300px}
+ .story .tour-in{display:grid;grid-template-columns:1fr 400px;gap:40px}
+ .story .step{display:flex;min-height:92vh;padding:0}
+ .story .step .phone{display:none}
+ .story .live{display:block}
+ .story .hold{position:sticky;top:0;height:100vh;display:grid;place-items:center;perspective:1300px}
+ .story .hold .phone{--w:min(330px,38vh)}
+}
+.live .scr img{position:absolute;inset:0;transition:transform .8s var(--out),opacity .5s;transform:translateY(100%)}
+.live .scr img.was{transform:translateY(-26%);opacity:.5}
+.live .scr img.on{transform:none}
+.live .lift{transition:transform .7s var(--spring),opacity .25s;opacity:0;transform:translate(-50%,40px) translateZ(0) scale(.7)}
+.live .lift.on{opacity:1;transform:translate(-50%,0) translateZ(70px)}
+
+/* clean up */
+.clean{padding-top:clamp(80px,14vh,150px);text-align:center}
+.pin{min-height:640px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,4vh,44px);overflow:clip;padding:20px 0}
+.pin>.wrap{text-shadow:0 2px 22px #04203ccc;position:relative;z-index:2;pointer-events:none}
+.story .run{height:260vh}
+.story .pin{position:sticky;top:0;height:100vh;height:100svh;min-height:560px}
+.fan{position:relative;width:100%;height:clamp(230px,38vh,360px)}
+.fan i{position:absolute;left:50%;top:50%;height:88%;aspect-ratio:.76;translate:-50% -50%;border-radius:24px;border:4px solid #fff;background:url(shot-sunset.jpg) center/cover;box-shadow:0 14px 34px #00061a80;transform:translateX(calc(var(--k)*clamp(26px,7.6vw,112px))) translateY(calc(var(--k)*var(--k)*5px)) rotate(calc(var(--k)*5deg))}
+.kept{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:20;background:#fff;color:var(--ink);font-weight:800;border-radius:99px;padding:10px 20px;box-shadow:0 10px 26px #0006;white-space:nowrap}
+.tank{width:min(620px,100% - 40px);text-align:left;padding:20px 24px 22px}
+.tank .row>*{white-space:nowrap}.tank .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.tank strong{font-size:clamp(34px,5vw,48px);font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.tank small{font-size:16px;font-weight:600;color:var(--soft)}
+.tank .track{height:14px;margin-top:14px}.tank .track i{transition:none}
+.more{display:grid;gap:50px;align-items:center;padding:clamp(60px,10vh,110px) 0;text-align:left}
+.more .phone{--w:min(290px,72vw);margin:0 auto}
+.more ul{list-style:none;margin:0;padding:0}
+.more li{padding:24px 0;border-top:1px solid #ffffff38;color:var(--soft)}
+.more li:first-child{border:0}
+.more li strong{display:block;color:#fff;font-size:clamp(27px,3.4vw,40px);font-weight:900;letter-spacing:-.035em;line-height:1.05;margin-bottom:8px}
+@media(min-width:900px){.more{grid-template-columns:340px 1fr;gap:90px}}
+.tilt{perspective:1200px}
+
+/* private */
+.night{min-height:135vh;display:flex;flex-direction:column;justify-content:center;padding:20vh 0 24vh}
+.night h2{font-size:clamp(54px,11vw,164px);max-width:8em}
+.night .cols{display:grid;gap:22px 60px;margin-top:44px;max-width:900px}
+@media(min-width:760px){.night .cols{grid-template-columns:1fr 1fr}}
+.night a{font-weight:700;text-underline-offset:4px;display:inline-block;padding:10px 0}
+
+/* price */
+.price{display:grid;overflow:hidden}
+.price>div{padding:clamp(28px,4.4vw,54px)}
+.price>div+div{border-top:1px solid var(--edge)}
+.price h3{font-size:clamp(44px,6vw,78px);font-weight:900;letter-spacing:-.045em;line-height:1;margin-bottom:14px}
+.goes{display:flex;gap:12px;height:72px;margin-bottom:30px}
+.goes i{width:72px;height:72px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:30px;font-weight:900;font-style:normal}
+.goes i{flex:none}.goes.on{margin-right:calc(clamp(28px,4.4vw,54px)*-1);overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 45%,transparent);mask:linear-gradient(90deg,#000 45%,transparent)}
+.price>div{min-width:0}
+@media(min-width:760px){.price{grid-template-columns:1fr 1fr}.price>div+div{border-top:0;border-left:1px solid var(--edge)}}
+
+/* sunrise */
+.end{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;text-align:center;padding-top:clamp(90px,17vh,190px);text-shadow:0 2px 26px #2b174466}
+.end p{margin-top:18px;color:#fff;font-weight:600}
+.dawn{flex:1;min-height:250px;position:relative;display:flex;align-items:flex-end;justify-content:center;clip-path:inset(-100vh -100vw 0 -100vw);margin-top:20px}
+.sun{width:clamp(150px,24vh,210px);aspect-ratio:1;border-radius:23%;background:linear-gradient(135deg,#7457ff,#b857d6 52%,#ff5c9a);box-shadow:0 0 0 1px #ffffff40,0 0 90px 24px #ffe2b0a6;margin-bottom:-26px;position:relative}
+.sun svg{width:100%;height:100%;display:block}
+.sun .ring{transform-origin:50% 50%;transition:transform 1.4s var(--spring)}
+footer{padding:52px 0 max(26px,env(safe-area-inset-bottom))}
+footer .in{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;padding:10px 24px;width:max-content;max-width:100%;margin:0 auto;font-size:16px;font-weight:600;text-shadow:none;border-radius:28px}
+footer a{padding:10px 0;text-decoration:none}
+.spark{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:#fff;color:var(--ink);font-weight:900;font-size:15px;border-radius:12px;padding:8px 11px;text-shadow:none}
+
+/* entrances, only once JavaScript is running */
+.js .up{opacity:0;transform:translateY(50px)}
+.js .up.in{opacity:1;transform:none;transition:opacity .7s,transform 1.1s var(--out)}
+.js .goes i{transform:scale(0)}
+.js .in .goes i,.js .in.goes i{transform:none;transition:transform .7s var(--spring) calc(.25s + var(--d,0)*.16s)}
+@media(hover:hover){.pill:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 14px 34px #0000004d}.home:hover img{transform:rotate(-14deg) scale(1.1)}nav .l:hover{background:#ffffff2e}footer a:hover{text-decoration:underline}.f:hover>span{transform:scale(1.07)}.sun:hover .ring{transform:rotate(180deg)}}
+
+@media(min-width:900px){.say h1{font-size:min(8vw,13.2vh,116px)}}
+@media(max-width:899px){.dock{grid-template-columns:1fr auto;padding:16px}.slots{grid-row:2;grid-column:1/-1;justify-content:space-between}.f{--fw:112px}}
+@media(max-width:899px){
+ .f:nth-of-type(1){--x:12%!important;--y:18%!important}.f:nth-of-type(2){--x:88%!important;--y:17%!important}
+ .f:nth-of-type(3){--x:15%!important;--y:50%!important}.f:nth-of-type(4){--x:86%!important;--y:56%!important}
+ .f:nth-of-type(5){--x:12%!important;--y:82%!important}.f:nth-of-type(6){--x:88%!important;--y:84%!important}
+}
+@media(min-width:700px) and (max-width:899px){.step,.more{grid-template-columns:1fr 280px;gap:36px}.more{grid-template-columns:280px 1fr}.step .phone,.more .phone{--w:270px}}
+@media(max-width:599px){
+ .stage{min-height:270px;margin-top:16px}.phone,.mirror{--w:clamp(168px,27vh,230px)}.mirror{width:var(--w);margin-left:calc(var(--w)/-2)}
+ .tank strong{font-size:30px}.tank small{font-size:15px}
+ .f{--fw:80px;margin-top:-44px}.f>span,.pic.pile::before,.pic.pile i,.doc.three i{border-radius:15px}
+ .f.x{display:none}.slots .x{display:none}
+ .tag{left:3px;right:3px;bottom:3px;padding:3px 5px;font-size:10px;letter-spacing:-.02em;border-radius:9px}.tag b{font-size:13px}
+ .doc em{font-size:11px;left:8px}.doc::before{left:8px;right:8px}
+ .dock .n{font-size:28px}.dock .n small{display:block;margin:4px 0 0;font-size:14px}.dock .go{min-width:0;height:52px;padding:0 20px;font-size:17px}
+ .dock{gap:12px}.slots span,.slots b{width:42px;height:42px;font-size:12px}
+ .say p{font-size:17px;line-height:1.4;margin-top:12px}.water{padding-top:18px}
+ .say h1{font-size:clamp(40px,13.2vw,60px)}
+ .fan i{height:66%;transform:translateX(calc(var(--k)*24px)) translateY(calc(var(--k)*var(--k)*2.5px)) rotate(calc(var(--k)*5deg))}
+ .pic.play{--ar:1}.pic.play::after{width:28px;height:28px;top:34%}
+ nav .l{padding:11px 10px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<nav><img src="icon.png" alt=""><span>Tidyvert</span><a class="opt" href="#see">See the app</a><a href="support.html">Help</a></nav>
-<h1>Messy files in. <em>Tidy files out.</em></h1>
-<p class="lead">Tidyvert turns your videos, photos and PDFs into the kind of file you need, then helps you clear out the clutter. All on your iPhone or iPad.</p>
-<p class="soon">Coming soon to the App Store</p>
-<div class="desk">
-<div class="files" id="files"></div>
-<div class="bar"><button class="go" id="go">Tidy the lot</button><span class="score" id="score" aria-live="polite">Tap a file to tidy it</span><p class="note">Just a toy with made-up files. The real app works on yours.</p></div>
-</div>
-</div>
+<canvas id="sky" aria-hidden="true"></canvas>
 
-<section id="see"><div class="wrap"><h2>One app, two jobs</h2><p class="lead">Converting on one side, cleaning up on the other.</p></div>
-<div class="shots" tabindex="0" aria-label="Screenshots of Tidyvert">
-<figure><img src="shot-1home.jpg" width="600" height="1304" alt="The Convert tab, ready to choose a video, photo or PDF"><figcaption><strong>Pick anything</strong>Videos, photos or PDFs, from your Photo Album or Files.</figcaption></figure>
-<figure><img src="shot-5clean.jpg" width="600" height="1304" loading="lazy" alt="The Clean Up tab"><figcaption><strong>Find the space hogs</strong>Duplicate photos, giant videos and years of unread email.</figcaption></figure>
-<figure><img src="shot-2video.jpg" width="600" height="1304" loading="lazy" alt="Editing a video: trim, rotate, speed and format"><figcaption><strong>Fix the video first</strong>Trim it, turn it the right way up, or play it at double speed.</figcaption></figure>
-<figure><img src="shot-3photo.jpg" width="600" height="1304" loading="lazy" alt="Resizing a photo for Instagram"><figcaption><strong>Exactly the right size</strong>Ready-made sizes for Instagram, YouTube and profile pictures.</figcaption></figure>
-<figure><img src="shot-4pdf.jpg" width="600" height="1304" loading="lazy" alt="Joining three PDFs into one"><figcaption><strong>Three PDFs? Now one.</strong>Put them in order and join them, or keep only the pages you need.</figcaption></figure>
+<header class="hero" id="top">
+<nav class="wrap" aria-label="Main"><a class="home" href="#top"><img src="icon.png" width="42" height="42" alt="">Tidyvert</a><a class="l" href="#see">See the app</a><a class="l" href="support.html">Help</a></nav>
+<div class="say wrap">
+<h1><span>Messy files in.</span> <span>Tidy files out.</span></h1>
+<p class="big">Tidyvert turns videos, photos and PDFs into the kind of file you need, then helps you clear out the clutter. Coming soon to the App Store.</p>
+</div>
+<div class="stage" id="stage">
+<div class="mirror" aria-hidden="true"><i></i></div>
+<div class="pool"><div class="phone" id="phone"><div class="scr"><img src="shot-1home.jpg" width="600" height="1304" alt="Tidyvert on an iPhone, ready to choose a video, photo or PDF"><div class="flash" id="flash"></div>
+<div class="portal" aria-hidden="true"><svg viewBox="0 0 256 256" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M86 86a59 59 0 0 1 102 38M170 170a59 59 0 0 1-102-38"/><path d="M172 118h38l-19 26zM84 138H46l19-26z" fill="#fff" stroke-width="8"/></svg></div></div></div></div>
+<button class="f" style="--x:11%;--y:-22%;--r:-9deg" data-to="MP4" data-a="72" data-b="14" aria-label="Tidy beach day, a 72 MB MOV video"><span class="pic play"><span class="tag"><b>MOV</b>72 MB</span></span></button>
+<button class="f" style="--x:89%;--y:-16%;--r:8deg" data-to="PDF" data-a="24" data-b="3" aria-label="Tidy school form, a 24 MB PDF"><span class="doc"><em>School form</em><span class="tag"><b>PDF</b>24 MB</span></span></button>
+<button class="f" style="--x:27%;--y:38%;--r:7deg" data-to="JPG" data-a="12" data-b="3" aria-label="Tidy four copies of the same photo, 12 MB"><span class="pic eve pile"><i></i><span class="tag"><b>4 copies</b></span></span></button>
+<button class="f" style="--x:73%;--y:40%;--r:-84deg" data-to="MP4" data-a="40" data-b="9" aria-label="Tidy a sideways video, a 40 MB MOV"><span class="pic play"><span class="tag"><b>MOV</b>40 MB</span></span></button>
+<button class="f" style="--x:10%;--y:66%;--r:6deg" data-to="PDF" data-a="6" data-b="6" aria-label="Tidy three PDFs into one"><span class="doc three" style="--c:#3d7fc4"><i></i><i></i><em>Tickets</em><span class="tag"><b>3 PDFs</b></span></span></button>
+<button class="f" style="--x:90%;--y:70%;--r:-7deg" data-to="JPG" data-a="3" data-b="3" aria-label="Tidy holiday photo, a 3 MB HEIC"><span class="pic eve"><span class="tag"><b>HEIC</b>3 MB</span></span></button>
+<button class="f x" style="--x:35.5%;--y:82%;--r:-12deg" data-to="Audio" data-a="18" data-b="1" aria-label="Tidy band practice, an 18 MB MOV video"><span class="pic play tone"><span class="tag"><b>MOV</b>18 MB</span></span></button>
+<button class="f x" style="--x:64.5%;--y:80%;--r:11deg" data-to="HEIC" data-a="9" data-b="1" aria-label="Tidy giant screenshot, a 9 MB PNG"><span class="pic shot"><span class="tag"><b>PNG</b>9 MB</span></span></button>
+</div>
+<div class="water" id="water">
+<div class="dock glass"><div><div class="n"><span id="mb">184 MB</span><small>of example files</small></div><div class="track"><i id="fill"></i></div></div>
+<div class="slots" id="slots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span class="x"></span><span class="x"></span></div>
+<button class="pill go" id="go">Tidy the lot</button></div>
+<p class="tip" id="tip" aria-live="polite">Throw a file at the phone, or just tap it.</p>
+</div>
+</header>
+
+<main>
+<section class="tour" id="see" aria-label="Convert"><div class="wrap tour-in">
+<div>
+<article class="step"><div class="up"><h2>Videos into <span class="roll" data-w="MP4|HEVC|GIF|AVI|MOV|audio">MP4</span></h2><p class="big">Trim it, turn it the right way up, or play it at double speed. Set a size limit so it fits in an email or a chat, or convert several videos at once.</p><p class="fmt">MP4, MOV, HEVC, GIF, AVI or audio only</p></div>
+<div class="tilt"><div class="phone"><div class="scr"><img src="shot-2video.jpg" width="600" height="1304" loading="lazy" alt="Editing a video in Tidyvert: trim, rotate, speed and format"></div></div></div></article>
+<article class="step"><div class="up"><h2>Photos into <span class="roll" data-w="JPG|PNG|HEIC|TIFF|PDF">JPG</span></h2><p class="big">Exact sizes for Instagram, YouTube and profile pictures. Turn a stack of photos into one PDF, and remove the location before you share.</p><p class="fmt">JPG, HEIC, PNG, TIFF, PDF and more</p></div>
+<div class="tilt"><div class="phone"><div class="scr"><img src="shot-3photo.jpg" width="600" height="1304" loading="lazy" alt="Resizing a photo for Instagram in Tidyvert"></div></div></div></article>
+<article class="step"><div class="up"><h2>PDFs into <span class="roll" data-w="one PDF|small PDFs|pictures|fewer pages">one PDF</span></h2><p class="big">Merge several in the order you choose, keep only the pages you need, or split them up. Make them smaller, or save pages as pictures.</p></div>
+<div class="tilt"><div class="phone"><div class="scr"><img src="shot-4pdf.jpg" width="600" height="1304" loading="lazy" alt="Joining three PDFs into one in Tidyvert"></div></div></div></article>
+</div>
+<div class="live" aria-hidden="true"><div class="hold"><div class="phone" id="live"><div class="scr"><img class="on" src="shot-2video.jpg" alt="" loading="lazy"><img src="shot-3photo.jpg" alt="" loading="lazy"><img src="shot-4pdf.jpg" alt="" loading="lazy"></div>
+<div class="lift on"><small>Example video</small>71.9 to 13.6 MB</div><div class="lift"><small>Example photo</small>886 to 87 KB</div><div class="lift"><small>Example merge</small>3 PDFs, now 1</div></div></div></div>
 </div></section>
 
-<div class="night"><div class="wrap two">
-<div><h2>Your stuff stays your stuff</h2><p>Converting happens on your device, so your files are never uploaded to us. There are no ads, no tracking and no watermarks.</p><p>Nothing gets deleted until you say so. And if you connect your email to clear it out, your device talks straight to your email service, not to us.</p><p><a href="privacy.html">Read the privacy policy</a></p></div>
-<div class="price"><h3>Free</h3><p>Three goes a day, every day.</p><h3>Pro</h3><p>No daily limit. Pay once and keep it. There is no subscription.</p></div>
+<section class="clean" aria-label="Clean up">
+<div class="run" id="run"><div class="pin">
+<div class="wrap"><h2>Nine of the same view? Keep the best.</h2></div>
+<div class="fan" id="fan" role="img" aria-label="Nine copies of one sunset photo, with the best one kept"><i style="--k:-4"></i><i style="--k:-3"></i><i style="--k:-2"></i><i style="--k:-1"></i><i style="--k:4"></i><i style="--k:3"></i><i style="--k:2"></i><i style="--k:1"></i><i style="--k:0"></i><span class="kept" id="kept">Best one kept</span></div>
+<div class="tank glass"><div class="row"><strong id="gb">41 GB free</strong><small>Example phone</small></div><div class="track"><i id="gbar" style="transform:scaleX(.68)"></i></div></div>
 </div></div>
-<footer><div class="wrap"><div class="in"><a href="support.html">Help</a><a href="privacy.html">Privacy</a><a href="mailto:tidyvert.help@gmail.com">tidyvert.help@gmail.com</a></div></div></footer>
+<div class="wrap more"><div class="tilt"><div class="phone"><div class="scr"><img src="shot-5clean.jpg" width="600" height="1304" loading="lazy" alt="The Clean Up tab in Tidyvert"></div></div></div>
+<ul><li class="up"><strong>Duplicate photos, gone</strong>Finds copies and similar shots, so you can keep the best and lose the rest.</li><li class="up"><strong>Giant videos, shrunk</strong>Your biggest videos, made smaller.</li><li class="up"><strong>Large files, found</strong>Choose a folder and see what is taking up the space.</li><li class="up"><strong>Old unread email, cleared</strong>Works with Outlook, for the messages you were never going to open.</li><li class="up"><strong>You choose what goes</strong>Nothing is deleted until you say so.</li></ul></div>
+</section>
 
+<section class="night" id="night" aria-label="Private by design"><div class="wrap">
+<h2 class="up">Your stuff stays your stuff.</h2>
+<div class="cols"><p class="big up">Converting happens on your device, so your files are never uploaded to us. No ads, no tracking and no watermarks.</p><p class="big up">If you connect Outlook to clear out old email, your device talks straight to Microsoft, not to us.<br><a href="privacy.html">Read the privacy policy</a></p></div>
+</div></section>
+
+<section class="wrap" id="price" aria-label="Free and Pro"><div class="price glass up">
+<div><div class="goes" aria-hidden="true"><i>1</i><i style="--d:1">2</i><i style="--d:2">3</i></div><h3>Free</h3><p class="big">Three goes a day, every day.</p></div>
+<div><div class="goes on" aria-hidden="true"><i>1</i><i style="--d:1">2</i><i style="--d:2">3</i><i style="--d:3">4</i><i style="--d:4">5</i><i style="--d:5">6</i><i style="--d:6">7</i><i style="--d:7">8</i></div><h3>Pro</h3><p class="big">No daily limit. Pay once and keep it. There is no subscription.</p></div>
+</div></section>
+
+<section class="end" id="end" aria-label="Coming soon">
+<div class="wrap"><h2>A tidier phone is on the way.</h2><p class="big">Coming soon to the App Store, for iPhone and iPad.</p></div>
+<div class="dawn" id="dawn"><button class="sun" id="sun" aria-label="Spin the Tidyvert icon"><svg viewBox="0 0 256 256" fill="none" stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="ring" id="ring"><path d="M88 83a62 62 0 0 1 104 38M168 173a62 62 0 0 1-104-38"/><path d="M173 119h36l-18 24zM83 137H47l18-24z" fill="#fff" stroke-width="9"/></g><path d="M119 111v34l30-17z" fill="#fff" stroke-width="10"/></svg></button></div>
+<footer id="foot"><div class="wrap"><div class="in glass"><a href="support.html">Help</a><a href="privacy.html">Privacy</a><a href="mailto:tidyvert.help@gmail.com">tidyvert.help@gmail.com</a></div></div></footer>
+</section>
+</main>
+
+<script id="frag" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 R;uniform float T,H,B,D,S,A,I,P;uniform vec2 U;uniform vec3 c0,c1,c2,c3;
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n1(float x){float i=floor(x),f=x-i;return mix(h1(i),h1(i+1.),f*f*(3.-2.*f));}
+float n2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float ridge(float x){float s=0.,a=.5,g=mix(.52,.26,B);for(int i=0;i<6;i++){s+=a*(1.-abs(2.*n1(x)-1.));x=x*2.03+17.3;a*=g;}return s;}
+void main(){
+ vec2 q=gl_FragCoord.xy/R;float as=R.x/R.y,x=(q.x-.5)*as,y=q.y-(1.-H),w=smoothstep(.002+B*.1,-.002-B*.1,y);
+ float dep=clamp(-y/max(1.-H,.12),0.,1.);
+ if(y<0.){y=-y;float z=1./(dep+.06);
+  float r=n2(vec2(x*9.*z*.35+T*.12,z*9.-T*.5))-.5,r2=n2(vec2(x*30.*z*.3-T*.2,z*24.+T*.9))-.5;
+  y+=(r*.09+r2*.05)*(.12+dep)*(1.-B);x+=(r*.03+r2*.012)*(.2+dep)*(1.-B);y=abs(y);}
+ float e=.0016+B*.13;
+ vec3 c=mix(c2,c1,smoothstep(0.,.34,y));c=mix(c,c0,smoothstep(.22,.86,y));
+ float cl=n2(vec2(x*2.2+T*.012,y*11.))*.6+n2(vec2(x*5.+T*.02,y*26.+4.))*.4;
+ c=mix(c,mix(c1,c2,.75),smoothstep(.45,.85,cl)*.42*smoothstep(.02,.2,y)*smoothstep(.9,.35,y)*(1.-A*.9));
+ float d=length(vec2(x-U.x*min(as,1.6),y-U.y));
+ c+=mix(c2,vec3(1.,.93,.8),.5)*(exp(-d*11.)*.55+exp(-d*3.2)*.3)*I;
+ c=mix(c,vec3(1.,.97,.9),smoothstep(.05+B*.06,.047-B*.047,d)*I*(1.-B*.6));
+ if(S>.01){vec2 g=vec2(x,y)*46.,id=floor(g);float k=h2(id);vec2 o=fract(g)-.5-(vec2(h1(k*91.),h1(k*57.))-.5)*.7;
+  c+=S*step(.72,k)*smoothstep(.09*k,.0,length(o))*(.55+.45*sin(T*(1.+k*2.)+k*60.))*smoothstep(.05,.35,y);
+  float b=.36+.1*sin(x*2.1+T*.13)+.07*sin(x*4.7-T*.21),v=max(y-b,0.),ry=n1(x*16.+T*.35+n1(x*4.)*3.);
+  c+=A*(mix(vec3(.1,.85,.6),vec3(.5,.25,.95),smoothstep(0.,.32,v))*exp(-v*6.5)*smoothstep(-.05,.03,y-b)*(.35+.65*ry))*.62;}
+ float s=abs(q.x-.5)*2.;
+ for(int i=0;i<5;i++){float f=float(i),k=f/4.;
+  float hh=mix(.05,-.10,k)+mix(.12,.34,k)*pow(s,mix(1.1,2.3,k))+mix(.15,.21,k)*ridge(x*mix(3.6,1.7,k)+f*13.7+P*mix(.01,.07,k))*mix(.75,.35+.65*s,k);
+  vec3 m=mix(mix(c2,c1,.45),c3,mix(.30,.97,k));
+  m=mix(m,mix(c2,c1,.35),(1.-smoothstep(0.,.17,y))*mix(.62,.12,k));
+  c=mix(c,m,smoothstep(e,-e,y-hh));}
+ c=mix(c,c*mix(.86,.5,dep)+c0*.10,w);
+ c*=1.-D*mix(.8,1.1,1.-q.y);
+ gl_FragColor=vec4(c+(h2(gl_FragCoord.xy+fract(T))-.5)/200.,1.);
+}
+</script>
 <script>
-// [type, name, size note, type after, note after, MB saved, colour]
-const FILES=[["MOV","beach day","72 MB","MP4","14 MB",58,"#6a4cf0"],["PDF","school form (scan)","24 MB","PDF","3 MB",21,"#ff5c9e"],["HEIC","holiday photo","Won't open on PC","JPG","Opens fine",0,"#ffb224"],["4×","same photo of the cat","12 MB","1×","Best one kept",9,"#1fb58a"],["MOV","sideways, of course","40 MB","MP4","Right way up",31,"#6a4cf0"],
-["PNG","giant screenshot","9 MB","HEIC","1 MB",8,"#ffb224"],["3 PDFs","tickets, map, hotel","3 files","1 PDF","All in order",0,"#ff5c9e"],["812","unread emails","Since 2019","0","In the bin",0,"#1fb58a"],["MOV","the dog sneezing","18 MB","GIF","On a loop forever",0,"#6a4cf0"],["JPG","new profile pic","4000 px","JPG","400 × 400",0,"#ffb224"]];
-const MESS=[[8,3,-7],[-9,-4,6],[7,10,-4],[-6,-5,9],[-9,3,-8],[4,-6,8],[9,5,-9],[-7,-7,5],[8,-3,-6],[-10,-8,7]];
-const box=document.getElementById("files"),score=document.getElementById("score"),go=document.getElementById("go"),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let shown=0,timer;
-const cards=FILES.map(f=>{const b=document.createElement("button");b.className="file";b.style.setProperty("--c",f[6]);b.f=f;b.onclick=()=>{b.done?null:tidy(b);tally()};box.append(b);return b});
-const live=()=>cards.filter(c=>c.offsetParent);
-function paint(b){const[a,n,s,t,u]=b.f;b.classList.toggle("done",!!b.done);b.innerHTML=`<b>${b.done?t:a}</b><small>${n}</small><i>${b.done?"✓ "+u:s}</i>`}
-function mess(){live().forEach((b,i)=>{b.done=false;paint(b);b.style.transform="none";
-  // Hand-picked so it looks messy but every label stays readable.
-  const small=innerWidth<=860,[px,py,deg]=MESS[i],k=small?.5:1;
-  b.style.transform=`translate(${px*b.offsetWidth*k/100}px,${py*b.offsetHeight*k/100}px) rotate(${deg*(small?.6:1)}deg)`});shown=0;score.textContent="Tap a file to tidy it";go.textContent="Tidy the lot"}
-function tidy(b){b.done=true;b.style.transform="none";paint(b);pop(b)}
-function pop(b){if(calm)return;const r=b.getBoundingClientRect();for(let i=0;i<9;i++){const d=document.createElement("span");d.className="dot";d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${["#ff5c9e","#6a4cf0","#ffd34d","#1fb58a"][i%4]}`;document.body.append(d);const a=i/9*6.28;d.animate([{transform:"translate(-50%,-50%)"},{transform:`translate(${Math.cos(a)*r.width*.75}px,${Math.sin(a)*r.height*.75}px) rotate(220deg) scale(.2)`,opacity:0}],{duration:620,easing:"cubic-bezier(.1,.7,.3,1)"}).onfinish=()=>d.remove()}}
-function tally(){const l=live(),n=l.filter(c=>c.done).length,mb=l.reduce((s,c)=>s+(c.done?c.f[5]:0),0),all=n===l.length;
-  go.textContent=all?"Make a mess again":"Tidy the lot";clearInterval(timer);
-  const say=v=>score.textContent=(all?"All tidy! ":"")+v+" MB cleared";if(calm){shown=mb;say(mb);return}
-  timer=setInterval(()=>{shown+=Math.sign(mb-shown)*Math.min(3,Math.abs(mb-shown));say(shown);if(shown===mb)clearInterval(timer)},24);if(shown===mb)say(mb)}
-go.onclick=()=>{const left=live().filter(c=>!c.done);if(!left.length){mess();return}go.disabled=true;left.forEach((b,i)=>setTimeout(()=>{if(!b.done)tidy(b);tally();if(i===left.length-1)go.disabled=false},calm?0:i*110))};
-cards.forEach(paint);mess();
-let w=innerWidth;addEventListener("resize",()=>{if(innerWidth!==w){w=innerWidth;mess()}});
+(()=>{
+const $=i=>document.getElementById(i),all=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const lerp=(a,b,t)=>a+(b-a)*t,sat=t=>Math.min(1,Math.max(0,t)),ease=t=>t*t*(3-2*t);
+
+/* ---- entrances: nothing is hidden until this has been set up ---- */
+if(!calm&&"IntersectionObserver"in window){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -8% 0px"});
+  all(".up").forEach(e=>io.observe(e));root.classList.add("story");
+}else all(".up").forEach(e=>e.classList.add("in"));
+root.classList.add("js");
+
+/* ---- the lake: one small shader, from sunset through night to sunrise ---- */
+const cv=$("sky");let gl,loc={},scale=innerWidth<700?1.5:1,VH=innerHeight;
+//            sky top        sky middle     horizon        near hills     blur dim stars aurora sun sunX sunY
+const KEYS={
+ dusk:   [.10,.13,.40, .50,.29,.62, 1,.62,.50,   .07,.06,.20, 0,.04,0,0,1,.0,.17],
+ ember:  [.24,.07,.38, .66,.16,.42, .98,.42,.30, .34,.08,.34, 1,.24,0,0,.7,.25,.10],
+ teal:   [.03,.15,.36, .05,.38,.52, .30,.66,.68, .03,.17,.36, 1,.26,0,0,.2,-.3,.05],
+ night:  [.01,.02,.09, .04,.07,.22, .15,.20,.42, .01,.015,.06, 0,.0,1,1,0,.3,.2],
+ early:  [.07,.09,.34, .34,.23,.54, .78,.46,.54, .14,.11,.36, 1,.2,.3,0,.2,0,0],
+ sunrise:[.17,.24,.60, .72,.38,.58, 1,.74,.50,   .13,.08,.26, 0,.05,0,0,.9,0,.06]};
+let stops=[];
+const top=e=>e.getBoundingClientRect().top+scrollY;
+function measure(){VH=innerHeight;const mid=(e,k=.5)=>top(e)+e.offsetHeight*k-VH/2,see=$("see"),run=$("run"),n=$("night"),end=document.documentElement.scrollHeight-VH;
+  stops=[[0,KEYS.dusk],[VH*.12,KEYS.dusk],[top(see)-VH*.15,KEYS.ember],[top(see)+see.offsetHeight-VH*1.1,KEYS.ember],[top(run)-VH*.1,KEYS.teal],[top(n)-VH*.75,KEYS.teal],[mid(n,.42),KEYS.night],[mid(n,.6),KEYS.night],[mid($("price")),KEYS.early],[end-VH*.12,KEYS.sunrise],[end+1,KEYS.sunrise]]}
+function look(y){let i=1;while(i<stops.length-1&&stops[i][0]<y)i++;const[a,A]=stops[i-1],[b,B]=stops[i],t=ease(sat((y-a)/Math.max(1,b-a)));return A.map((v,j)=>lerp(v,B[j],t))}
+function start(){
+  gl=cv.getContext("webgl",{alpha:false,antialias:false,powerPreference:"low-power"});if(!gl)return;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,"attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}"));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,$("frag").textContent));
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){gl=null;return}
+  gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(p,0,"a");gl.vertexAttribPointer(gl.getAttribLocation(p,"a"),2,gl.FLOAT,false,0,0);
+  "R T H B D S A I P U c0 c1 c2 c3".split(" ").forEach(n=>loc[n]=gl.getUniformLocation(p,n));size();root.classList.add("gl");
+}
+function size(){if(!gl)return;cv.width=cv.clientWidth*scale;cv.height=cv.clientHeight*scale;gl.viewport(0,0,cv.width,cv.height)}
+cv.addEventListener("webglcontextlost",e=>{e.preventDefault();gl=null;root.classList.remove("gl")});
+cv.addEventListener("webglcontextrestored",()=>{start();dirty=true});
+let px=0,py=0,tx=0,ty=0;
+function paint(t){
+  if(!gl)return;const y=scrollY,k=look(y),h=cv.clientHeight,end=root.scrollHeight-VH;
+  // The waterline sticks to the phone at the start and to the icon at the end.
+  const a=$("stage").getBoundingClientRect().bottom/h,z=$("dawn").getBoundingClientRect().bottom/h;
+  let H=lerp(a,.72,ease(sat(y/(VH*.8))));H=lerp(H,z,ease(sat((y-end+VH*.6)/(VH*.6))));
+  gl.uniform2f(loc.R,cv.width,cv.height);gl.uniform1f(loc.T,t);gl.uniform1f(loc.H,H);
+  for(let i=0;i<4;i++)gl.uniform3f(loc["c"+i],k[i*3],k[i*3+1],k[i*3+2]);
+  ["B","D","S","A","I"].forEach((n,i)=>gl.uniform1f(loc[n],k[12+i]));gl.uniform2f(loc.U,k[17],k[18]);gl.uniform1f(loc.P,px+y/VH*.6);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+/* ---- the toy: throw files at the phone ---- */
+const stage=$("stage"),phone=$("phone"),slots=all("span",$("slots")),go=$("go"),tip=$("tip");
+const files=all(".f",stage).map((el,i)=>({el,i,slot:slots[i],a:+el.dataset.a,b:+el.dataset.b,r:parseFloat(el.style.getPropertyValue("--r")),x:0,y:0,vx:0,vy:0,pop:calm?1:0,done:false,held:false,ph:i*1.7}));
+const live=()=>files.filter(f=>getComputedStyle(f.el).display!=="none");
+let shown=0,want=0,busy=0;
+function tally(){const l=live(),full=l.reduce((s,f)=>s+f.a,0);want=l.reduce((s,f)=>s+(f.done?f.b:f.a),0);if(calm||!shown)shown=want;
+  $("fill").style.transform=`scaleX(${want/full})`;$("mb").textContent=Math.round(shown)+" MB";
+  const n=l.filter(f=>f.done).length;go.textContent=n===l.length?"Mess it up again":"Tidy the lot";
+  tip.textContent=n===l.length?`All tidy. ${full} MB of example files is now ${want} MB.`:n?`${n} tidy, ${l.length-n} to go.`:"Throw a file at the phone, or just tap it."}
+const centre=(e,k=.5)=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height*k]};
+function gate(){phone.classList.toggle("open",busy>0||files.some(f=>f.held))}
+function swallow(f){
+  if(f.done)return;f.done=true;f.held=false;f.el.classList.remove("held");f.el.disabled=true;
+  const land=()=>{const b=document.createElement("b");b.textContent=f.el.dataset.to;f.slot.replaceChildren(b);return b};
+  if(calm){f.el.classList.add("gone");land();tally();return}
+  busy++;gate();
+  const[ex,ey]=centre(f.el),[qx,qy]=centre(phone,.36),dx=qx-ex,dy=qy-ey,now=pose(f),bend=dx>0?-1:1;
+  const at=(k,s,r)=>`translate(${now.x+dx*k+bend*Math.sin(k*3.14)*-30}px,${now.y+dy*k-Math.sin(k*3.14)*90}px) rotate(${now.r+r}deg) scale(${s})`;
+  f.el.style.zIndex=9;
+  const an=f.el.animate([{transform:at(0,1,0)},{transform:at(.35,1.06,bend*-60),offset:.4},{transform:at(.8,.55,bend*-200),offset:.8,opacity:1},{transform:at(1,.06,bend*-320),opacity:.2}],{duration:680,easing:"cubic-bezier(.5,0,.75,.6)"});
+  an.onfinish=()=>{f.el.classList.add("gone");f.x=f.y=f.vx=f.vy=0;kick=1;
+    $("flash").animate([{opacity:.85},{opacity:0}],{duration:520,easing:"ease-out"});
+    const b=land(),[bx,by]=centre(b),[ox,oy]=centre(phone,.36);
+    b.animate([{transform:`translate(${ox-bx}px,${oy-by}px) scale(.3)`,opacity:0},{transform:`translate(${(ox-bx)*.8}px,${oy-by-70}px) scale(1.7) rotate(-14deg)`,opacity:1,offset:.35},{transform:"translate(0,0) scale(1)"}],{duration:760,easing:"cubic-bezier(.3,.8,.4,1)"}).onfinish=()=>b.animate([{transform:"scale(1.25,.8)"},{transform:"scale(.92,1.1)"},{transform:"none"}],{duration:300});
+    tally();busy--;setTimeout(gate,260)};
+}
+function mess(){slots.forEach(s=>s.replaceChildren());files.forEach((f,i)=>{f.done=false;f.el.disabled=false;f.el.classList.remove("gone");f.el.style.zIndex="";f.pop=calm?1:-i*.07});kick=-1;tally()}
+go.onclick=()=>{if(busy)return;const l=live().filter(f=>!f.done);l.length?l.forEach((f,i)=>setTimeout(()=>swallow(f),calm?0:i*130)):mess()};
+let clock=0;
+function pose(f){const p=f.pop>=1?1:f.pop<=0?0:1-Math.pow(1-f.pop,3)*Math.cos(f.pop*7);
+  const sw=calm?0:1;const[hx,hy]=[f.el.offsetLeft+f.el.offsetWidth/2,f.el.offsetTop+f.el.offsetHeight/2];
+  const ox=(stage.clientWidth/2-hx)*(1-p),oy=(stage.clientHeight*.5-hy)*(1-p);
+  return{x:f.x+ox+sw*Math.sin(clock*.7+f.ph)*5+px*(6+f.i%3*7),y:f.y+oy+sw*Math.sin(clock*.95+f.ph*2)*8+py*(5+f.i%3*5),r:f.r+sw*Math.sin(clock*.6+f.ph)*2.5+f.vx*.012,s:Math.max(.001,p)}}
+function place(f){const o=pose(f);f.el.style.transform=`translate(${o.x.toFixed(2)}px,${o.y.toFixed(2)}px) rotate(${o.r.toFixed(2)}deg) scale(${o.s.toFixed(3)})`}
+files.forEach(f=>{
+  let sx,sy,lx,ly,lt,moved=false;
+  f.el.addEventListener("pointerdown",e=>{if(f.done||e.button)return;moved=false;sx=lx=e.clientX;sy=ly=e.clientY;lt=e.timeStamp;f.ox=f.x;f.oy=f.y;f.held=true;f.el.setPointerCapture(e.pointerId);f.el.classList.add("held");f.el.style.zIndex=8});
+  f.el.addEventListener("pointermove",e=>{if(!f.held)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>7&&!moved){moved=true;gate()}
+    const dt=Math.max(8,e.timeStamp-lt);f.vx=lerp(f.vx,(e.clientX-lx)/dt*1000,.5);f.vy=lerp(f.vy,(e.clientY-ly)/dt*1000,.5);lx=e.clientX;ly=e.clientY;lt=e.timeStamp;f.x=f.ox+dx;f.y=f.oy+dy;if(calm)place(f)});
+  const drop=e=>{if(!f.held)return;f.held=false;f.el.classList.remove("held");
+    if(moved&&e.type==="pointerup"){const r=phone.getBoundingClientRect(),[cx,cy]=centre(f.el),fx=cx+f.vx*.28,fy=cy+f.vy*.28,pad=30;
+      const over=(x,y)=>x>r.left-pad&&x<r.right+pad&&y>r.top-pad&&y<r.bottom+pad;
+      if(over(cx,cy)||over(fx,fy)||over((cx+fx)/2,(cy+fy)/2))swallow(f);else if(calm){f.x=f.y=0;place(f)}}
+    gate()};
+  f.el.addEventListener("pointerup",drop);f.el.addEventListener("pointercancel",drop);
+  f.el.addEventListener("click",()=>{if(moved){moved=false;return}swallow(f)});
+});
+
+/* ---- words that roll ---- */
+const rolls=all(".roll").map(el=>{const w=el.dataset.w.split("|");el.setAttribute("aria-hidden","true");const s=document.createElement("span");s.className="sr";s.textContent=w.join(", ");el.after(s);return{el,w,i:0,on:false}});
+const chars=w=>{const s=document.createElement("span");[...w].forEach(c=>{const e=document.createElement("span");e.textContent=c;s.append(e)});return s};
+function roll(r){r.i=(r.i+1)%r.w.length;const el=r.el,w0=el.offsetWidth,old=chars(el.textContent),neu=chars(r.w[r.i]);el.replaceChildren(neu);const w1=el.offsetWidth;
+  const cs=getComputedStyle(el);old.style.cssText=`position:absolute;left:${cs.paddingLeft};top:${cs.paddingTop}`;el.append(old);
+  el.animate([{width:w0+"px"},{width:w1+"px"}],{duration:600,easing:"cubic-bezier(.3,1.4,.5,1)"});
+  const o={duration:480,easing:"cubic-bezier(.3,1.2,.5,1)",fill:"both"};
+  [...old.children].forEach((c,i)=>c.animate([{transform:"none"},{transform:"translateY(-130%) rotate(-12deg)"}],{...o,delay:i*28,easing:"ease-in",duration:260}));
+  [...neu.children].forEach((c,i)=>c.animate([{transform:"translateY(130%) rotate(14deg)"},{transform:"none"}],{...o,delay:40+i*26}));
+  setTimeout(()=>{if(old.isConnected)old.remove()},900)}
+if(!calm&&"IntersectionObserver"in window){const io=new IntersectionObserver(es=>es.forEach(e=>rolls.find(r=>r.el===e.target).on=e.isIntersecting));rolls.forEach(r=>io.observe(r.el));setInterval(()=>{if(!document.hidden)rolls.forEach(r=>r.on&&roll(r))},1900)}
+
+/* ---- scroll stories ---- */
+const steps=all(".step"),liveP=$("live"),imgs=all("img",liveP),lifts=all(".lift",liveP),run=$("run"),fan=all("i",$("fan")),kept=$("kept"),tilts=all(".tilt .phone");let cur=0;
+function story(){
+  if(calm)return;const y=scrollY;
+  const s=steps.map(e=>{const r=e.getBoundingClientRect();return Math.abs(r.top+r.height/2-VH/2)}),n=s.indexOf(Math.min(...s));
+  if(n!==cur){imgs.forEach((im,i)=>{im.classList.toggle("on",i===n);im.classList.toggle("was",i<n)});lifts.forEach((l,i)=>l.classList.toggle("on",i===n));cur=n}
+  if(liveP.offsetParent){const p=(VH/2-steps[0].getBoundingClientRect().top)/steps[0].offsetHeight-.5;liveP.style.transform=`rotateY(${(Math.cos(p*Math.PI)*-17+px*8).toFixed(2)}deg) rotateX(${(4-py*6).toFixed(2)}deg)`}
+  tilts.forEach((e,i)=>{if(!e.offsetParent)return;const r=e.parentNode.getBoundingClientRect();if(r.bottom<-80||r.top>VH+80)return;const p=(r.top+r.height/2-VH/2)/VH;e.style.transform=`rotateY(${((i%2?-1:1)*(p*26+8)+px*8).toFixed(2)}deg) rotateX(${(p*-12-py*5).toFixed(2)}deg)`});
+  const r=run.getBoundingClientRect();if(r.bottom<0||r.top>VH)return;
+  const p=sat((-r.top+VH*.25)/(r.height-VH*.95)),open=ease(sat(p/.36)),W=innerWidth,gap=Math.min(112,Math.max(26,W*.076));
+  let out=0;
+  fan.forEach((e,i)=>{const k=i<4?i-4:i<8?8-i:0;if(!k){const g=ease(sat((p-.72)/.2));e.style.transform=`scale(${1+g*.12})`;return}
+    const o=[3,1,5,7,6,2,4,0][i],q=sat((p-.38-o*.045)/.2),f=q*q;out+=q>.5?1:0;
+    e.style.opacity=1-q*.55;e.style.transform=`translate(${(k*gap*open+Math.sign(k)*f*W*.5).toFixed(1)}px,${(k*k*(W<600?2.5:5)*open-f*VH*1.05).toFixed(1)}px) rotate(${(k*(2+3*open)+Math.sign(k)*f*150).toFixed(1)}deg) scale(${(1-f*.35).toFixed(3)})`});
+  const g=sat((p-.42)/.46);$("gb").textContent=Math.round(lerp(12,41,g))+" GB free";$("gbar").style.transform=`scaleX(${lerp(.906,.68,g)})`;
+  const z=sat((p-.76)/.12);kept.style.opacity=z;kept.style.transform=`translateX(-50%) scale(${lerp(.5,1,ease(z))})`;
+}
+
+/* ---- sunrise ---- */
+const sun=$("sun");let spins=0;
+sun.onclick=()=>{spins+=360;$("ring").style.transform=`rotate(${spins}deg)`;if(calm)return;
+  const[cx,cy]=centre(sun),w="MP4 JPG PDF GIF PNG HEIC MOV HEVC TIFF AVI JPG PDF".split(" ");
+  sun.animate([{transform:sun.style.transform+" scale(.88)"},{transform:sun.style.transform+" scale(1.08)"},{transform:sun.style.transform}],{duration:560,easing:"ease-out"});
+  w.forEach((t,i)=>{const d=document.createElement("span");d.className="spark";d.textContent=t;d.setAttribute("aria-hidden","true");document.body.append(d);const a=-Math.PI*(i+.5)/w.length,v=Math.min(innerWidth*.44,420)*(.7+.3*(i%3)/2),x=cx-22+Math.cos(a)*v,y=cy+Math.sin(a)*v*.8,m=t=>`translate(${t[0]}px,${t[1]}px) scale(${t[2]}) rotate(${t[3]}deg)`;
+    d.animate([{transform:m([cx-22,cy,.2,0])},{transform:m([x,y,1,(i%2?1:-1)*20]),opacity:1,offset:.45,easing:"ease-in"},{transform:m([lerp(cx,x,1.12),y+260,.8,(i%2?1:-1)*120]),opacity:0}],{duration:1700,easing:"cubic-bezier(.1,.8,.3,1)"}).onfinish=()=>d.remove()})};
+
+/* ---- one loop runs it all, and rests when nobody is looking ---- */
+let dirty=true,last=0,odd=0,kick=0,born=0,slow=0,intro=calm?1:0;
+addEventListener("scroll",()=>dirty=true,{passive:true});
+if(matchMedia("(hover:hover)").matches&&!calm)addEventListener("pointermove",e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1},{passive:true});
+function frame(t){
+  requestAnimationFrame(frame);t/=1000;const raw=t-last,dt=Math.min(.05,raw);last=t;if(!born)born=t;
+  const move=dirty;dirty=false;
+  if(calm){if(move){paint(8)}return}
+  clock+=dt;px=lerp(px,tx,1-Math.exp(-dt*5));py=lerp(py,ty,1-Math.exp(-dt*5));
+  if(scrollY<stage.offsetTop+stage.offsetHeight+200){
+    intro=Math.min(1,intro+dt/1.7);const e=1-Math.pow(1-intro,4);kick*=Math.exp(-dt*6);
+    phone.style.transform=`translateY(${((1-e)*105).toFixed(2)}%) rotateY(${(px*13+Math.sin(clock*.5)*3).toFixed(2)}deg) rotateX(${(-py*7+3).toFixed(2)}deg) scale(${(1+kick*.05).toFixed(4)})`;
+    files.forEach((f,i)=>{if(f.done)return;if(t-born>.75+i*.08||f.pop<0||f.pop>0)f.pop=Math.min(1,f.pop+dt/.9);if(!f.held){f.vx+=(-f.x*60-f.vx*7)*dt;f.vy+=(-f.y*60-f.vy*7)*dt;f.x+=f.vx*dt;f.y+=f.vy*dt}place(f)});
+    if(shown!==want){shown=Math.abs(want-shown)<.6?want:lerp(shown,want,1-Math.exp(-dt*7));$("mb").textContent=Math.round(shown)+" MB"}
+  }
+  if(move||Math.abs(px-tx)+Math.abs(py-ty)>.004)story();
+  const d=$("dawn").getBoundingClientRect();if(d.top<VH){const p=ease(sat(1-(root.scrollHeight-VH-scrollY)/(VH*.55)));sun.style.transform=`translateY(${((1-p)*110).toFixed(1)}%)`}
+  odd^=1;if(move||odd)paint(clock+8);
+  // Drop the resolution if this device can't keep up.
+  if(clock>3&&raw<.3){slow=lerp(slow,raw,.05);if(slow>.027&&scale>.6){scale*=.75;slow=.016;size()}}
+}
+let W0=innerWidth,H0=innerHeight;
+addEventListener("resize",()=>{if(innerWidth===W0&&Math.abs(innerHeight-H0)<130)return;W0=innerWidth;H0=innerHeight;measure();size();shown=0;tally();dirty=true});
+try{start()}catch(e){gl=null}
+measure();tally();story();addEventListener("load",()=>{measure();dirty=true});
+if("ResizeObserver"in window)new ResizeObserver(()=>{measure();dirty=true}).observe(document.body);
+requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
